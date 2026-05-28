@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INC Network — The Future of Trading Signals</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#01010a;font-family:'Inter',system-ui,sans-serif;color:#fff}
+
+canvas#bg{position:fixed;inset:0;z-index:0}
+
+.slide{
+  position:fixed;inset:0;z-index:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:2rem 3rem;text-align:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .9s cubic-bezier(.4,0,.2,1);
+}
+.slide.active{opacity:1;pointer-events:auto}
+.slide.active .animate-in{animation:slideUp .8s cubic-bezier(.4,0,.2,1) both}
+.slide.active .animate-in:nth-child(2){animation-delay:.15s}
+.slide.active .animate-in:nth-child(3){animation-delay:.3s}
+.slide.active .animate-in:nth-child(4){animation-delay:.45s}
+.slide.active .animate-in:nth-child(5){animation-delay:.6s}
+.slide.active .animate-in:nth-child(6){animation-delay:.75s}
+@keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+
+#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#f59e0b,#06b6d4,#a855f7);z-index:20;transition:width .15s linear;box-shadow:0 0 12px rgba(245,158,11,.8)}
+#dots{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:20}
+.dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.2);transition:all .4s;cursor:pointer}
+.dot.active{background:#f59e0b;box-shadow:0 0 8px #f59e0b;transform:scale(1.4)}
+#nav{position:fixed;bottom:20px;right:24px;z-index:20;display:flex;gap:8px}
+#nav button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);padding:7px 16px;border-radius:20px;cursor:pointer;font-size:.72rem;letter-spacing:.05em;transition:all .2s;backdrop-filter:blur(10px)}
+#nav button:hover{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.5);color:#f59e0b}
+#slide-counter{position:fixed;top:20px;right:24px;z-index:20;font-size:.7rem;color:rgba(255,255,255,.3);font-family:'Orbitron',monospace;letter-spacing:.1em}
+
+.glass{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(20px);border-radius:20px;padding:2rem 2.5rem}
+.glass-gold{border-color:rgba(245,158,11,.25);background:rgba(245,158,11,.04)}
+.glass-cyan{border-color:rgba(6,182,212,.25);background:rgba(6,182,212,.04)}
+.glass-purple{border-color:rgba(168,85,247,.25);background:rgba(168,85,247,.04)}
+
+.label{font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:.5rem;font-weight:600}
+.title{font-family:'Orbitron',monospace;font-weight:900;line-height:1.1}
+.title-xl{font-size:clamp(3.5rem,10vw,8rem)}
+.title-lg{font-size:clamp(2rem,5vw,4rem)}
+.title-md{font-size:clamp(1.5rem,3.5vw,2.8rem)}
+.title-sm{font-size:clamp(1.2rem,2.5vw,2rem)}
+.grad-gold{background:linear-gradient(135deg,#f59e0b,#fcd34d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.grad-cyan{background:linear-gradient(135deg,#06b6d4,#67e8f9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.grad-full{background:linear-gradient(135deg,#f59e0b 0%,#fcd34d 35%,#06b6d4 70%,#a855f7 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.subtitle{font-size:clamp(.9rem,2vw,1.3rem);color:rgba(255,255,255,.55);font-weight:300;line-height:1.7;max-width:700px}
+.highlight{color:#f59e0b;font-weight:600}
+
+.logo-pulse{animation:logoPulse 3s ease-in-out infinite alternate}
+@keyframes logoPulse{
+  from{filter:drop-shadow(0 0 30px rgba(245,158,11,.4)) drop-shadow(0 0 60px rgba(6,182,212,.2))}
+  to{filter:drop-shadow(0 0 60px rgba(245,158,11,.8)) drop-shadow(0 0 100px rgba(6,182,212,.4))}
+}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;width:100%;max-width:900px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2rem;width:100%;max-width:1000px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;width:100%;max-width:1100px}
+
+.step{display:flex;align-items:flex-start;gap:1.2rem;text-align:left;padding:1.2rem}
+.step-num{font-family:'Orbitron',monospace;font-weight:900;font-size:1.8rem;background:linear-gradient(135deg,#f59e0b,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;min-width:2.5rem;line-height:1}
+.step-body h3{font-size:1rem;font-weight:700;margin-bottom:.3rem;color:#fff}
+.step-body p{font-size:.85rem;color:rgba(255,255,255,.5);line-height:1.6}
+
+.net-badge{padding:1.2rem;border-radius:16px;text-align:center;position:relative;overflow:hidden}
+.net-badge .net-icon{font-size:2rem;margin-bottom:.5rem;display:block}
+.net-badge .net-name{font-family:'Orbitron',monospace;font-weight:700;font-size:.9rem;margin-bottom:.3rem}
+.net-badge .net-addr{font-size:.6rem;color:rgba(255,255,255,.3);word-break:break-all;font-family:monospace}
+
+.pair-chip{padding:.6rem 1.2rem;border-radius:30px;font-family:'Orbitron',monospace;font-weight:700;font-size:.85rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);display:inline-block;transition:all .3s;cursor:default}
+.pair-chip:hover{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08);color:#f59e0b}
+
+.cta-btn{
+  display:inline-block;padding:1rem 2.5rem;
+  background:linear-gradient(135deg,#f59e0b,#f97316);
+  color:#000;font-weight:700;font-size:1.1rem;
+  border-radius:50px;text-decoration:none;
+  box-shadow:0 0 30px rgba(245,158,11,.4),0 0 60px rgba(245,158,11,.2);
+  transition:all .3s;letter-spacing:.05em;font-family:'Orbitron',monospace;
+  margin-top:1.5rem;border:none;cursor:pointer;
+}
+.cta-btn:hover{transform:scale(1.05);box-shadow:0 0 50px rgba(245,158,11,.7),0 0 100px rgba(245,158,11,.4)}
+
+.divider{width:80px;height:2px;background:linear-gradient(90deg,transparent,#f59e0b,transparent);margin:.8rem auto}
+
+#scanline{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px)}
+
+.badge-live{position:absolute;top:12px;right:12px;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:20px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#10b981}
+.badge-live::before{content:'● ';animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{50%{opacity:0}}
+
+@media(max-width:768px){
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:1fr 1fr}
+  .grid-2{grid-template-columns:1fr}
+  .slide{padding:1.5rem 1.2rem}
+}
+@media(max-width:480px){
+  .grid-3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<div id="scanline"></div>
+<div id="progress"></div>
+<div id="slide-counter">01 / 08</div>
+<div id="dots"></div>
+<div id="nav">
+  <button onclick="prev()">← BACK</button>
+  <button onclick="next()">NEXT →</button>
+</div>
+
+<!-- SLIDE 1: OPENING -->
+<section class="slide" id="s0">
+  <div class="animate-in">
+    <div class="label">Introducing</div>
+  </div>
+  <div class="animate-in">
+    <div class="title title-xl grad-full logo-pulse" style="margin:.4rem 0">◈ INC</div>
+  </div>
+  <div class="animate-in">
+    <div class="title title-md" style="color:rgba(255,255,255,.8);font-weight:400;letter-spacing:.08em">NETWORK</div>
+  </div>
+  <div class="animate-in">
+    <div class="divider" style="margin:1.2rem auto"></div>
+  </div>
+  <div class="animate-in">
+    <div class="subtitle">The first <span class="highlight">Proof-of-Signal</span> protocol<br>where every trading signal is verified on the blockchain</div>
+  </div>
+  <div class="animate-in">
+    <div style="margin-top:2rem;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.25)">Polygon · Arbitrum · Avalanche · INC Network</div>
+  </div>
+</section>
+
+<!-- SLIDE 2: PROBLEM -->
+<section class="slide" id="s1">
+  <div class="animate-in">
+    <div class="label">The Problem</div>
+    <div class="title title-lg" style="margin:.5rem 0">Signal trading<br>is <span style="color:#ef4444">broken</span></div>
+    <div class="divider"></div>
+  </div>
+  <div class="animate-in">
+    <div class="grid-3" style="margin-top:1.5rem;max-width:860px">
+      <div class="glass" style="border-color:rgba(239,68,68,.25);background:rgba(239,68,68,.04)">
+        <div style="font-size:2.2rem;margin-bottom:.6rem">🎭</div>
+        <div style="font-weight:700;margin-bottom:.4rem;color:#ef4444">Fake Gurus</div>
+        <div style="font-size:.82rem;color:rgba(255,255,255,.45);line-height:1.6">Anyone can claim 90% win rate with zero verifiable proof — screenshots are free</div>
+      </div>
+      <div class="glass" style="border-color:rgba(239,68,68,.25);background:rgba(239,68,68,.04)">
+        <div style="font-size:2.2rem;margin-bottom:.6rem">💸</div>
+        <div style="font-weight:700;margin-bottom:.4rem;color:#ef4444">No Skin in Game</div>
+        <div style="font-size:.82rem;color:rgba(255,255,255,.45);line-height:1.6">Signal providers risk nothing — you pay the subscription while they keep losing</div>
+      </div>
+      <div class="glass" style="border-color:rgba(239,68,68,.25);background:rgba(239,68,68,.04)">
+        <div style="font-size:2.2rem;margin-bottom:.6rem">🕶️</div>
+        <div style="font-weight:700;margin-bottom:.4rem;color:#ef4444">Zero Transparency</div>
+        <div style="font-size:.82rem;color:rgba(255,255,255,.45);line-height:1.6">Track records deleted, edited or simply fabricated after the market has already moved</div>
+      </div>
+    </div>
+  </div>
+  <div class="animate-in">
+    <div class="glass" style="margin-top:1.5rem;padding:1.2rem 2rem;border-color:rgba(239,68,68,.4)">
+      <div style="font-size:.95rem;color:rgba(255,255,255,.7)">Over <span style="color:#ef4444;font-weight:700;font-size:1.1rem">99%</span> of signal groups <strong>have no on-chain proof whatsoever</strong></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: SOLUTION -->
+<section class="slide" id="s2">
+  <div class="animate-in">
+    <div class="label">The Solution</div>
+    <div class="title title-lg" style="margin:.5rem 0"><span class="grad-full">Proof-of-Signal</span></div>
+    <div class="divider"></div>
+  </div>
+  <div class="animate-in">
+    <div class="subtitle" style="margin-bottom:1.5rem">Signals recorded on-chain <em>before</em> the market moves.<br>Immutable. Trustless. <span class="highlight">Permanent proof.</span></div>
+  </div>
+  <div class="animate-in">
+    <div class="grid-2" style="max-width:820px">
+      <div class="glass glass-gold">
+        <div style="font-size:1.8rem;margin-bottom:.6rem">⚡</div>
+        <div style="font-weight:700;margin-bottom:.4rem">Real Stake</div>
+        <div style="font-size:.83rem;color:rgba(255,255,255,.5);line-height:1.6">Providers bet ETH/MATIC on every signal. Winners earn. Losers pay. Perfect incentive alignment.</div>
+      </div>
+      <div class="glass glass-cyan">
+        <div style="font-size:1.8rem;margin-bottom:.6rem">🔗</div>
+        <div style="font-weight:700;margin-bottom:.4rem">Chainlink Oracle</div>
+        <div style="font-size:.83rem;color:rgba(255,255,255,.5);line-height:1.6">Results settled automatically by Chainlink on-chain prices. No human decides the winner.</div>
+      </div>
+      <div class="glass glass-purple">
+        <div style="font-size:1.8rem;margin-bottom:.6rem">👥</div>
+        <div style="font-weight:700;margin-bottom:.4rem">Follow to Earn</div>
+        <div style="font-size:.83rem;color:rgba(255,255,255,.5);line-height:1.6">Anyone can follow a signal with their own stake and earn alongside proven traders.</div>
+      </div>
+      <div class="glass" style="border-color:rgba(16,185,129,.25);background:rgba(16,185,129,.04)">
+        <div style="font-size:1.8rem;margin-bottom:.6rem">📊</div>
+        <div style="font-weight:700;margin-bottom:.4rem">Transparent Rankings</div>
+        <div style="font-size:.83rem;color:rgba(255,255,255,.5);line-height:1.6">Immutable track record for every trader. Win rate, volume, profit — verifiable by anyone.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: HOW IT WORKS -->
+<section class="slide" id="s3">
+  <div class="animate-in">
+    <div class="label">How It Works</div>
+    <div class="title title-md" style="margin:.5rem 0">3 steps. <span class="grad-gold">100% on-chain.</span></div>
+    <div class="divider"></div>
+  </div>
+  <div class="animate-in">
+    <div style="width:100%;max-width:700px;margin-top:1.5rem">
+      <div class="glass" style="margin-bottom:1rem">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-body">
+            <h3>Create Signal with Stake</h3>
+            <p>The trader picks a pair (BTC, ETH, SOL, GOLD...), direction (LONG/SHORT), target price, stop-loss and stakes ETH/MATIC as collateral.</p>
+          </div>
+        </div>
+      </div>
+      <div class="glass" style="margin-bottom:1rem">
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-body">
+            <h3>Community Follows the Signal</h3>
+            <p>Other users can enter the signal with their own stake, multiplying the prize pool for whoever wins. Every entry is recorded on-chain.</p>
+          </div>
+        </div>
+      </div>
+      <div class="glass">
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-body">
+            <h3>Chainlink Settles — Automatically</h3>
+            <p>Chainlink Automation checks the on-chain price. Target hit: prize released. Stop triggered: stake distributed to winners. No admin needed.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5: NETWORKS -->
+<section class="slide" id="s4">
+  <div class="animate-in">
+    <div class="label">Infrastructure</div>
+    <div class="title title-md" style="margin:.5rem 0">Live on <span class="grad-full">4 Networks</span></div>
+    <div class="divider"></div>
+  </div>
+  <div class="animate-in">
+    <div class="grid-4" style="margin-top:1.5rem">
+      <div class="glass glass-gold net-badge">
+        <div class="badge-live"></div>
+        <span class="net-icon">⬡</span>
+        <div class="net-name grad-gold">Polygon</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.4);margin:.3rem 0">MATIC · EVM</div>
+        <div class="net-addr">0xf4984...211f5</div>
+      </div>
+      <div class="glass net-badge" style="border-color:rgba(100,160,255,.25);background:rgba(100,160,255,.04)">
+        <div class="badge-live"></div>
+        <span class="net-icon">🔵</span>
+        <div class="net-name" style="background:linear-gradient(135deg,#64a0ff,#a8d0ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Arbitrum</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.4);margin:.3rem 0">ETH · L2</div>
+        <div class="net-addr">0x1de20...e745</div>
+      </div>
+      <div class="glass net-badge" style="border-color:rgba(255,80,80,.25);background:rgba(255,80,80,.04)">
+        <div class="badge-live"></div>
+        <span class="net-icon">🔺</span>
+        <div class="net-name" style="background:linear-gradient(135deg,#ff5050,#ff9a9a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Avalanche</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.4);margin:.3rem 0">AVAX · EVM</div>
+        <div class="net-addr">0x5541...1593</div>
+      </div>
+      <div class="glass glass-cyan net-badge">
+        <div class="badge-live" style="border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.15);color:#f59e0b"></div>
+        <span class="net-icon">◈</span>
+        <div class="net-name grad-cyan">INC Network</div>
+        <div style="font-size:.75rem;color:rgba(255,255,255,.4);margin:.3rem 0">Chain 19191</div>
+        <div class="net-addr">0x078c...aA2A</div>
+      </div>
+    </div>
+  </div>
+  <div class="animate-in">
+    <div style="margin-top:1.5rem;display:flex;gap:2rem;justify-content:center;flex-wrap:wrap">
+      <div style="text-align:center"><div style="font-family:'Orbitron',monospace;font-weight:900;font-size:1.8rem;background:linear-gradient(135deg,#f59e0b,#fcd34d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">169</div><div style="font-size:.7rem;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em">Tests Passing</div></div>
+      <div style="width:1px;background:rgba(255,255,255,.08)"></div>
+      <div style="text-align:center"><div style="font-family:'Orbitron',monospace;font-weight:900;font-size:1.8rem;background:linear-gradient(135deg,#06b6d4,#67e8f9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">4</div><div style="font-size:.7rem;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em">Live Networks</div></div>
+      <div style="width:1px;background:rgba(255,255,255,.08)"></div>
+      <div style="text-align:center"><div style="font-family:'Orbitron',monospace;font-weight:900;font-size:1.8rem;background:linear-gradient(135deg,#a855f7,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">0</div><div style="font-size:.7rem;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em">Open Bugs</div></div>
+      <div style="width:1px;background:rgba(255,255,255,.08)"></div>
+      <div style="text-align:center"><div style="font-family:'Orbitron',monospace;font-weight:900;font-size:1.8rem;background:linear-gradient(135deg,#10b981,#6ee7b7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">100M</div><div style="font-size:.7rem;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.1em">$INC Supply</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 6: TECHNOLOGY -->
+<section class="slide" id="s5">
+  <div class="animate-in">
+    <div class="label">Technology</div>
+    <div class="title title-md" style="margin:.5rem 0"><span class="grad-full">Enterprise-grade</span> stack</div>
+    <div class="divider"></div>
+  </div>
+  <div class="animate-in">
+    <div class="grid-3" style="margin-top:1.5rem;max-width:900px">
+      <div class="glass glass-gold">
+        <div style="font-size:1.5rem;margin-bottom:.6rem">⛓️</div>
+        <div style="font-weight:700;margin-bottom:.6rem;font-size:.95rem">Smart Contracts</div>
+        <div style="font-size:.78rem;color:rgba(255,255,255,.45);line-height:1.8">
+          Solidity ^0.8.20<br>
+          OpenZeppelin v5<br>
+          Chainlink Oracles<br>
+          Chainlink Automation<br>
+          Re-entrancy Guard
+        </div>
+      </div>
+      <div class="glass glass-cyan">
+        <div style="font-size:1.5rem;margin-bottom:.6rem">🛡️</div>
+        <div style="font-weight:700;margin-bottom:.6rem;font-size:.95rem">Security</div>
+        <div style="font-size:.78rem;color:rgba(255,255,255,.45);line-height:1.8">
+          169 automated tests<br>
+          57 attack tests<br>
+          Full security audit<br>
+          Ownable2Step<br>
+          Emergency resolve
+        </div>
+      </div>
+      <div class="glass glass-purple">
+        <div style="font-size:1.5rem;margin-bottom:.6rem">🌐</div>
+        <div style="font-weight:700;margin-bottom:.6rem;font-size:.95rem">Frontend & Infra</div>
+        <div style="font-size:.78rem;color:rgba(255,255,255,.45);line-height:1.8">
+          PWA offline-ready<br>
+          20 languages (i18n)<br>
+          VPS + nginx + PM2<br>
+          HTTPS / WSS<br>
+          Custom upkeep bot
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="animate-in">
+    <div class="glass" style="margin-top:1.2rem;padding:1rem 2rem;max-width:640px;border-color:rgba(245,158,11,.2)">
+      <div style="font-size:.82rem;color:rgba(255,255,255,.5)">Audited contract · No admin keys · No upgradeable proxy · <span class="highlight">Immutable code in production</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 7: TRADING PAIRS -->
+<section class="slide" id="s6">
+  <div class="animate-in">
+    <div class="label">Markets</div>
+    <div class="title title-md" style="margin:.5rem 0">Trade what <span class="grad-gold">matters</span></div>
+    <div class="divider"></div>
+  </div>
+  <div class="animate-in">
+    <div style="margin-top:1.5rem;display:flex;flex-wrap:wrap;gap:.8rem;justify-content:center;max-width:700px">
+      <div class="pair-chip">₿ BTC/USDT</div>
+      <div class="pair-chip">Ξ ETH/USDT</div>
+      <div class="pair-chip">◎ SOL/USDT</div>
+      <div class="pair-chip">⬡ BNB/USDT</div>
+      <div class="pair-chip">🔺 AVAX/USDT</div>
+      <div class="pair-chip">⬡ MATIC/USDT</div>
+      <div class="pair-chip" style="border-color:rgba(245,158,11,.4);color:#f59e0b">🥇 GOLD/USDT</div>
+    </div>
+  </div>
+  <div class="animate-in">
+    <div class="glass" style="margin-top:1.5rem;padding:1.2rem 2rem;max-width:640px;border-color:rgba(6,182,212,.2)">
+      <div style="font-family:'Orbitron',monospace;font-size:.7rem;letter-spacing:.1em;color:#06b6d4;margin-bottom:.4rem">WHALE RADAR</div>
+      <div style="font-size:.85rem;color:rgba(255,255,255,.55);line-height:1.6">Detects whale movements in real-time via Binance WebSocket. Automatic alerts when big players move the market.</div>
+    </div>
+  </div>
+  <div class="animate-in">
+    <div class="glass" style="margin-top:.8rem;padding:1rem 2rem;max-width:640px;border-color:rgba(168,85,247,.2)">
+      <div style="font-size:.82rem;color:rgba(255,255,255,.5)">Live prices via <span style="color:#a855f7;font-weight:600">Chainlink · Binance · CoinGecko</span> — automatic cascading fallback</div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 8: CTA -->
+<section class="slide" id="s7">
+  <div class="animate-in">
+    <div class="label">Start Now</div>
+    <div class="title title-xl grad-full logo-pulse" style="margin:.4rem 0">◈ INC</div>
+    <div class="title title-sm" style="color:rgba(255,255,255,.6);font-weight:400;letter-spacing:.15em">NETWORK</div>
+    <div class="divider" style="margin:1.2rem auto"></div>
+  </div>
+  <div class="animate-in">
+    <div class="subtitle" style="margin-bottom:1rem">The future of trading with proof.<br>Connect MetaMask and create your first signal.</div>
+  </div>
+  <div class="animate-in">
+    <a href="https://www.incnetwork.online" target="_blank" class="cta-btn">
+      LAUNCH THE DAPP →
+    </a>
+  </div>
+  <div class="animate-in">
+    <div style="margin-top:2rem;display:flex;gap:2rem;justify-content:center;flex-wrap:wrap">
+      <div style="font-size:.75rem;color:rgba(255,255,255,.3)">🌐 incnetwork.online</div>
+      <div style="font-size:.75rem;color:rgba(255,255,255,.3)">🐦 @incnetwork_</div>
+      <div style="font-size:.75rem;color:rgba(255,255,255,.3)">⛓️ 4 networks · No KYC</div>
+    </div>
+  </div>
+  <div class="animate-in">
+    <div style="margin-top:1.2rem;font-size:.65rem;color:rgba(255,255,255,.15);letter-spacing:.1em">AUDITED CONTRACT · OPEN SOURCE · PROOF-OF-SIGNAL PROTOCOL</div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<script>
+const canvas = document.getElementById('bg');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
+camera.position.z = 5;
+
+const starGeo = new THREE.BufferGeometry();
+const starCount = 4000;
+const pos = new Float32Array(starCount*3);
+for(let i=0;i<starCount*3;i++) pos[i]=(Math.random()-0.5)*50;
+starGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+const starMat = new THREE.PointsMaterial({color:0xffffff,size:0.035,transparent:true,opacity:0.6});
+const stars = new THREE.Points(starGeo,starMat);
+scene.add(stars);
+
+const goldGeo = new THREE.BufferGeometry();
+const goldPos = new Float32Array(200*3);
+for(let i=0;i<200*3;i++) goldPos[i]=(Math.random()-0.5)*20;
+goldGeo.setAttribute('position',new THREE.BufferAttribute(goldPos,3));
+const goldMat = new THREE.PointsMaterial({color:0xf59e0b,size:0.08,transparent:true,opacity:0.7});
+const goldParticles = new THREE.Points(goldGeo,goldMat);
+scene.add(goldParticles);
+
+const cyanGeo = new THREE.BufferGeometry();
+const cyanPos = new Float32Array(100*3);
+for(let i=0;i<100*3;i++) cyanPos[i]=(Math.random()-0.5)*18;
+cyanGeo.setAttribute('position',new THREE.BufferAttribute(cyanPos,3));
+const cyanMat = new THREE.PointsMaterial({color:0x06b6d4,size:0.06,transparent:true,opacity:0.5});
+const cyanParticles = new THREE.Points(cyanGeo,cyanMat);
+scene.add(cyanParticles);
+
+const gridGeo = new THREE.PlaneGeometry(30,30,30,30);
+const gridMat = new THREE.MeshBasicMaterial({color:0x0a0a1a,wireframe:true,transparent:true,opacity:0.08});
+const grid = new THREE.Mesh(gridGeo,gridMat);
+grid.rotation.x = -Math.PI/2;
+grid.position.y = -4;
+scene.add(grid);
+
+let t=0;
+function animate(){
+  requestAnimationFrame(animate);
+  t+=0.005;
+  stars.rotation.y=t*0.05;
+  stars.rotation.x=t*0.02;
+  goldParticles.rotation.y=-t*0.08;
+  goldParticles.position.y=Math.sin(t)*0.3;
+  cyanParticles.rotation.x=t*0.06;
+  cyanParticles.rotation.z=t*0.04;
+  camera.position.x=Math.sin(t*0.3)*0.5;
+  camera.position.y=Math.cos(t*0.2)*0.3;
+  camera.lookAt(0,0,0);
+  renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+const slides=document.querySelectorAll('.slide');
+const N=slides.length;
+let cur=0,timer,paused=false;
+const DURATIONS=[6000,8000,8000,8000,8000,8000,7000,12000];
+
+const dotsEl=document.getElementById('dots');
+slides.forEach((_,i)=>{
+  const d=document.createElement('div');
+  d.className='dot'+(i===0?' active':'');
+  d.onclick=()=>goTo(i);
+  dotsEl.appendChild(d);
+});
+
+function goTo(n){
+  if(n<0||n>=N)return;
+  slides[cur].classList.remove('active');
+  cur=n;
+  slides[cur].classList.add('active');
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===cur));
+  document.getElementById('slide-counter').textContent=`${String(cur+1).padStart(2,'0')} / ${String(N).padStart(2,'0')}`;
+  startTimer();
+}
+function next(){goTo((cur+1)%N)}
+function prev(){goTo((cur-1+N)%N)}
+
+let progStart,progDur,progAnimId;
+const progressEl=document.getElementById('progress');
+function startTimer(){
+  clearInterval(timer);
+  if(progAnimId)cancelAnimationFrame(progAnimId);
+  progDur=DURATIONS[cur]||7000;
+  progStart=performance.now();
+  animateProgress();
+  timer=setTimeout(()=>{if(!paused)next()},progDur);
+}
+function animateProgress(){
+  const elapsed=performance.now()-progStart;
+  const pct=Math.min(elapsed/progDur*100,100);
+  progressEl.style.width=pct+'%';
+  if(pct<100)progAnimId=requestAnimationFrame(animateProgress);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')next();
+  if(e.key==='ArrowLeft'||e.key==='PageUp')prev();
+  if(e.key==='p'||e.key==='P'){paused=!paused;if(!paused)startTimer()}
+});
+
+let tx=0;
+document.addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx;
+  if(Math.abs(dx)>50){dx<0?next():prev()}
+},{passive:true});
+
+goTo(0);
+</script>
+</body>
+</html>
